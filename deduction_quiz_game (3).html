@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>추리퀴즈: 세 개의 힌트</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #15130f;
+      --paper: #f2ead8;
+      --paper-dark: #d8c9a7;
+      --ink: #1d1a16;
+      --muted: #736b5d;
+      --red: #9f2b1f;
+      --gold: #c89b3c;
+      --green: #3d6b4d;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'IBM Plex Sans KR', sans-serif;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(200, 155, 60, 0.18), transparent 28%),
+        radial-gradient(circle at 80% 10%, rgba(159, 43, 31, 0.18), transparent 25%),
+        linear-gradient(145deg, #1f1a14 0%, #0f0e0c 100%);
+      color: var(--paper);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+      mask-image: radial-gradient(circle, black, transparent 85%);
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 38px 0 48px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 26px;
+    }
+
+    .title-block {
+      position: relative;
+      padding: 28px;
+      border: 1px solid rgba(242, 234, 216, 0.28);
+      background: rgba(21, 19, 15, 0.68);
+      box-shadow: 0 22px 60px var(--shadow);
+      overflow: hidden;
+    }
+
+    .title-block::after {
+      content: 'CASE FILE';
+      position: absolute;
+      right: -18px;
+      bottom: 12px;
+      font-size: 64px;
+      font-weight: 800;
+      letter-spacing: -4px;
+      color: rgba(242, 234, 216, 0.055);
+      transform: rotate(-5deg);
+    }
+
+    .eyebrow {
+      color: var(--gold);
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-family: 'Gowun Batang', serif;
+      margin: 0;
+      font-size: clamp(38px, 6vw, 82px);
+      line-height: 0.95;
+      letter-spacing: -0.06em;
+    }
+
+    .subtitle {
+      margin: 18px 0 0;
+      max-width: 620px;
+      color: rgba(242, 234, 216, 0.76);
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .score-board {
+      background: var(--paper);
+      color: var(--ink);
+      padding: 24px;
+      min-height: 180px;
+      border-radius: 2px;
+      box-shadow: 14px 14px 0 rgba(200, 155, 60, 0.22), 0 22px 60px var(--shadow);
+      transform: rotate(1.2deg);
+    }
+
+    .score-board h2 {
+      margin: 0 0 14px;
+      font-family: 'Gowun Batang', serif;
+      font-size: 24px;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .score-card {
+      border: 1px solid var(--paper-dark);
+      padding: 12px;
+      background: rgba(255,255,255,0.38);
+    }
+
+    .score-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .score-value {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .case-list {
+      position: sticky;
+      top: 20px;
+      background: rgba(242, 234, 216, 0.08);
+      border: 1px solid rgba(242, 234, 216, 0.2);
+      padding: 16px;
+      box-shadow: 0 20px 50px var(--shadow);
+    }
+
+    .case-list h3 {
+      margin: 0 0 14px;
+      font-family: 'Gowun Batang', serif;
+      font-size: 24px;
+    }
+
+    .case-btn {
+      width: 100%;
+      border: 1px solid rgba(242, 234, 216, 0.24);
+      background: rgba(0,0,0,0.16);
+      color: var(--paper);
+      padding: 14px;
+      text-align: left;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: 0.2s ease;
+      font-family: inherit;
+    }
+
+    .case-btn:hover {
+      transform: translateX(5px);
+      border-color: var(--gold);
+      background: rgba(200, 155, 60, 0.12);
+    }
+
+    .case-btn.active {
+      background: var(--red);
+      border-color: var(--red);
+    }
+
+    .case-btn.done {
+      opacity: 0.68;
+    }
+
+    .case-btn strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .case-btn span {
+      color: rgba(242, 234, 216, 0.65);
+      font-size: 12px;
+    }
+
+    .paper {
+      position: relative;
+      background: var(--paper);
+      color: var(--ink);
+      padding: clamp(24px, 4vw, 48px);
+      min-height: 620px;
+      box-shadow: 0 25px 80px var(--shadow);
+      overflow: hidden;
+    }
+
+    .paper::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(159,43,31,0.08) 1px, transparent 1px),
+        linear-gradient(rgba(29,26,22,0.04) 1px, transparent 1px);
+      background-size: 56px 56px, 100% 28px;
+      pointer-events: none;
+    }
+
+    .case-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .case-meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .tag {
+      border: 1px solid var(--ink);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.36);
+    }
+
+    .case-title {
+      font-family: 'Gowun Batang', serif;
+      font-size: clamp(32px, 5vw, 58px);
+      line-height: 1.05;
+      letter-spacing: -0.05em;
+      margin: 0 0 20px;
+    }
+
+    .story {
+      font-size: 17px;
+      line-height: 1.9;
+      white-space: pre-line;
+      margin-bottom: 22px;
+    }
+
+    .suspects {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 24px 0;
+    }
+
+    .suspect {
+      border: 1px solid var(--paper-dark);
+      padding: 15px;
+      background: rgba(255,255,255,0.45);
+    }
+
+    .suspect b {
+      display: block;
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+
+    .hint-zone {
+      margin: 28px 0;
+      border: 2px dashed rgba(29, 26, 22, 0.28);
+      padding: 18px;
+      background: rgba(216, 201, 167, 0.28);
+    }
+
+    .hint-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-weight: 800;
+    }
+
+    .hint-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .hint {
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.52);
+      border-left: 5px solid var(--gold);
+      display: none;
+      animation: reveal 0.35s ease both;
+    }
+
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 0;
+      padding: 13px 17px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 800;
+      transition: 0.18s ease;
+    }
+
+    button:hover { transform: translateY(-2px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .primary { background: var(--red); color: white; }
+    .secondary { background: var(--ink); color: var(--paper); }
+    .ghost { background: transparent; border: 1px solid var(--ink); color: var(--ink); }
+
+    .answer-box {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid var(--ink);
+      background: rgba(255,255,255,0.58);
+      font-family: inherit;
+      font-size: 16px;
+      outline: none;
+    }
+
+    input:focus {
+      box-shadow: 0 0 0 4px rgba(200, 155, 60, 0.32);
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 18px;
+      display: none;
+      border: 2px solid var(--ink);
+      background: rgba(255,255,255,0.58);
+      line-height: 1.8;
+    }
+
+    .result.correct { border-color: var(--green); }
+    .result.wrong { border-color: var(--red); }
+
+    .stamp {
+      position: absolute;
+      right: 34px;
+      top: 34px;
+      border: 5px solid rgba(159, 43, 31, 0.28);
+      color: rgba(159, 43, 31, 0.38);
+      font-size: 28px;
+      font-weight: 900;
+      padding: 9px 16px;
+      transform: rotate(14deg);
+      pointer-events: none;
+    }
+
+    .final-screen {
+      display: none;
+      text-align: center;
+      padding: 60px 20px;
+    }
+
+    .final-screen h2 {
+      font-family: 'Gowun Batang', serif;
+      font-size: clamp(42px, 7vw, 88px);
+      margin: 0 0 14px;
+      letter-spacing: -0.06em;
+    }
+
+    .final-score {
+      font-size: 54px;
+      font-weight: 900;
+      color: var(--red);
+      margin: 18px 0;
+    }
+
+    @media (max-width: 860px) {
+      header, main { grid-template-columns: 1fr; }
+      .case-list { position: static; }
+      .score-board { transform: none; }
+      .suspects { grid-template-columns: 1fr; }
+      .answer-box { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <section class="title-block">
+        <div class="eyebrow">DEDUCTION QUIZ GAME</div>
+        <h1>세 개의 힌트<br>추리사건부</h1>
+        <p class="subtitle">CASE FILE HARD MODE · 사건 파일을 읽고 범인, 방법, 모순점을 추리하세요. 힌트는 최대 3개까지 사용할 수 있으며, 적게 사용할수록 높은 점수를 얻습니다.</p>
+      </section>
+
+      <aside class="score-board">
+        <h2>수사 기록</h2>
+        <div class="score-grid">
+          <div class="score-card">
+            <div class="score-label">현재 문제 점수</div>
+            <div class="score-value" id="currentScore">100</div>
+          </div>
+          <div class="score-card">
+            <div class="score-label">누적 점수</div>
+            <div class="score-value" id="totalScore">0</div>
+          </div>
+          <div class="score-card">
+            <div class="score-label">해결 사건</div>
+            <div class="score-value"><span id="solvedCount">0</span>/<span id="totalCases">6</span></div>
+          </div>
+        </div>
+      </aside>
+    </header>
+
+    <main>
+      <nav class="case-list">
+        <h3>사건 목록</h3>
+        <div id="caseButtons"></div>
+        <button class="secondary" style="width:100%; margin-top:8px;" onclick="resetGame()">처음부터 다시</button>
+      </nav>
+
+      <section class="paper">
+        <div class="stamp" id="stamp">OPEN</div>
+        <div class="case-content" id="caseContent"></div>
+        <div class="final-screen" id="finalScreen">
+          <h2>수사 종료</h2>
+          <p>모든 사건을 해결했습니다.</p>
+          <div class="final-score" id="finalScore">0점</div>
+          <p id="finalComment"></p>
+          <button class="primary" onclick="resetGame()">다시 플레이</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const cases = [
+      {
+        title: '12분 늦은 지문',
+        type: '알리바이 붕괴',
+        difficulty: '상급',
+        story: `자료보관실에서 신제품 시험성적서 원본이 사라졌다. 보관실은 18:00에 자동잠금되고, 출입은 지문 인증으로만 가능하다.
+
+출입기록은 다음과 같다.
+17:41 문 열림 - 서윤
+17:49 문 열림 - 도현
+17:58 문 열림 - 민재
+18:10 문 열림 - 관리자 마스터 인증
+
+관리자는 18:10에 잠금 상태를 확인하러 갔을 뿐이라고 했다. 그런데 보관실 안쪽 문 손잡이에는 도현의 지문이 선명하게 남아 있었다. 도현은 “나는 17:49에 들어갔다가 바로 나왔다. 18시 이후엔 근처에 없었다”고 말했다.
+
+추가로, 보관실 문은 안쪽에서는 인증 없이 열 수 있지만 바깥에서는 지문 인증이 필요하다. 자동잠금 후 안에 사람이 남아 있어도 안쪽에서는 문을 열고 나올 수 있다.`,
+        suspects: [
+          ['서윤', '17:41에 들어가 폐기문서함만 확인했다고 진술했다.'],
+          ['도현', '17:49에 들어갔다가 바로 나왔고, 18시 이후엔 보관실 근처에 없었다고 진술했다.'],
+          ['민재', '17:58에 들어가 서류철을 찾다가 18:00 전에 나왔다고 진술했다.'],
+          ['관리자', '18:10에 마스터 인증으로 문을 열고 잠금 상태만 확인했다고 진술했다.']
+        ],
+        hints: [
+          '18:00 이후 바깥에서 들어가려면 지문 또는 마스터 인증이 필요하지만, 안쪽에서 나오는 것은 인증이 필요 없다.',
+          '도현의 17:49 출입기록은 “들어간 기록”만 보여줄 뿐, 언제 나왔는지는 보여주지 않는다.',
+          '18:10에 관리자가 문을 열었을 때, 안에 숨어 있던 사람은 인증기록 없이 밖으로 나올 수 있다.'
+        ],
+        answer: ['도현', '도현이 안에 숨어 있었다', '도현이 숨어 있었다', '도현'],
+        explain: '핵심은 출입기록이 “입실”만 증명하고 “퇴실 시각”은 증명하지 않는다는 점입니다. 도현은 17:49에 들어간 뒤 바로 나오지 않고 안에 숨어 있다가, 18:10 관리자 마스터 인증으로 문이 열린 틈에 인증기록 없이 나올 수 있었습니다. 그래서 18시 이후 근처에 없었다는 말은 사실처럼 들리지만, 실제로는 보관실 안에 있었을 가능성이 가장 큽니다.'
+      },
+      {
+        title: '냉동고 속 멈춘 시계',
+        type: '물증 해석',
+        difficulty: '상급',
+        story: `실험용 샘플 냉동고의 온도 이탈 사고가 발생했다. 샘플은 사용할 수 없게 되었고, 냉동고 문은 아침 08:20에 열린 상태로 발견되었다.
+
+현장에는 이상한 단서가 있었다. 냉동고 안 바닥에 작은 탁상시계가 있었고, 시계는 02:15에서 멈춰 있었다. 전지는 방전되지 않았고, 다시 따뜻한 곳에 두자 정상 작동했다.
+
+전날 야간 근무자는 세 명이었다.
+- 은호: 01:50에 냉동고 앞을 지나갔지만 열지 않았다고 했다.
+- 나래: 02:20에 실험실을 순찰했고, 냉동고 문은 닫혀 있었다고 했다.
+- 태경: 03:10에 샘플 라벨을 확인하러 냉동고를 열었다고 했다.
+
+냉동고의 온도기록은 02:17부터 서서히 상승하기 시작했다.`,
+        suspects: [
+          ['은호', '01:50에 냉동고 앞을 지나갔지만 열지 않았다고 진술했다.'],
+          ['나래', '02:20에 순찰했으며 냉동고 문은 닫혀 있었다고 진술했다.'],
+          ['태경', '03:10에 냉동고를 열었지만 짧게 확인만 했다고 진술했다.'],
+          ['불명', '냉동고 고장 또는 자연 개방 가능성도 제기되었다.']
+        ],
+        hints: [
+          '탁상시계가 02:15에서 멈춘 것은 그 시각에 “시계가 매우 차가운 곳”으로 들어갔다는 뜻에 가깝다.',
+          '온도기록은 02:17부터 상승했다. 즉 문이 제대로 닫히지 않은 시점은 02:15 직후로 볼 수 있다.',
+          '02:20에 냉동고 문이 닫혀 있었다는 나래의 말은 온도기록 및 시계 단서와 충돌한다.'
+        ],
+        answer: ['나래', '나래가 거짓말', '나래'],
+        explain: '탁상시계는 추위 때문에 02:15에 멈췄고, 온도기록은 02:17부터 상승했습니다. 따라서 냉동고 문제는 02:15 전후에 시작되었습니다. 그런데 나래는 02:20에 냉동고 문이 닫혀 있었다고 말했습니다. 이 진술은 온도기록과 충돌합니다. 태경의 03:10 진술보다 먼저 문제가 시작되었으므로, 나래의 순찰 진술이 가장 수상합니다.'
+      },
+      {
+        title: '두 번 접힌 결재서류',
+        type: '서술 트릭',
+        difficulty: '최상급',
+        story: `임원 결재용 원본 서류가 누군가에 의해 바꿔치기 되었다. 원본은 A4 한 장이며, 결재 전까지 봉투에 넣어 비서실 캐비닛에 보관했다.
+
+봉투는 훼손되지 않았지만, 안의 서류만 사본으로 바뀌어 있었다. 사본에는 원본과 똑같은 도장이 찍혀 있었으나, 종이에는 가로 접힘선 1개와 세로 접힘선 1개가 남아 있었다.
+
+관련자 진술은 다음과 같다.
+- 유진: “나는 봉투를 받은 뒤 캐비닛에 넣기만 했다.”
+- 준서: “나는 스캔 요청을 받아 원본을 스캔했지만 접지는 않았다.”
+- 하린: “나는 봉투 겉면에 수신부서명을 적었다. 안의 서류는 보지 않았다.”
+- 도윤: “나는 결재 직전에 봉투를 가져왔고, 봉투는 멀쩡했다.”
+
+비서실 스캐너는 자동급지형이며, A4를 접은 상태로 넣으면 급지가 되지 않는다. 반면 사무실 복합기 옆에는 A4를 반으로 접어 휴대하는 직원용 투명 파일이 놓여 있었다.`,
+        suspects: [
+          ['유진', '봉투를 받아 캐비닛에 넣었다.'],
+          ['준서', '원본을 스캔했지만 접지는 않았다고 했다.'],
+          ['하린', '봉투 겉면만 작성했고 내부는 보지 않았다고 했다.'],
+          ['도윤', '결재 직전에 봉투를 가져왔다고 했다.']
+        ],
+        hints: [
+          '봉투가 훼손되지 않았다면, 봉투를 열 수 있는 정상적인 순간에 바꿔치기가 일어났을 가능성이 크다.',
+          '사본의 접힘선은 “스캔 전”이 아니라 “출력 후 이동 중” 생겼을 가능성이 높다.',
+          '자동급지 스캐너는 접힌 종이를 넣기 어렵다. 즉 접힘선은 스캔 담당자의 행동보다, 출력물을 들고 이동한 사람의 행동과 더 연결된다.'
+        ],
+        answer: ['도윤', '도윤이 바꿔치기', '도윤'],
+        explain: '준서가 스캔했다는 사실만으로는 범인이라 보기 어렵습니다. 자동급지 스캐너 특성상 접힌 종이를 스캔하기 어렵고, 사본의 접힘선은 출력 후 이동하면서 생긴 흔적으로 보는 것이 자연스럽습니다. 결재 직전에 봉투를 가져온 도윤은 봉투를 열어 사본으로 바꿔 넣고도 “봉투는 멀쩡했다”고 말할 수 있습니다. 봉투 훼손이 없다는 단서는 오히려 마지막 정상 취급자인 도윤을 가리킵니다.'
+      },
+      {
+        title: '회의록에 없는 세 번째 질문',
+        type: '진술 모순',
+        difficulty: '최상급',
+        story: `비공개 회의에서 나온 발언이 외부 업체에 유출되었다. 회의는 15:00부터 15:40까지 진행되었고, 녹음은 금지였다. 회의 참석자는 네 명뿐이었다.
+
+외부 업체가 알고 있던 내용은 “세 번째 질문에 대한 팀장의 답변”이었다. 그런데 공식 회의록에는 질문이 두 개만 기록되어 있었다.
+
+참석자 진술은 다음과 같다.
+- 가은: “나는 회의록을 작성했지만, 불필요한 잡담은 적지 않았다.”
+- 민석: “15:20에 급한 전화가 와서 5분간 복도에 있었다.”
+- 서진: “나는 회의 내내 노트북을 닫아두었다.”
+- 태윤: “회의 끝나고 화이트보드 사진만 찍었다.”
+
+회의실 화이트보드에는 공식 안건 두 개와, 지워진 흔적이 있는 작은 메모 자국이 남아 있었다. 사진 파일의 촬영시각은 15:43이었다.`,
+        suspects: [
+          ['가은', '회의록 작성자. 잡담은 기록하지 않았다고 진술했다.'],
+          ['민석', '15:20에 5분간 복도에 있었다고 진술했다.'],
+          ['서진', '회의 내내 노트북을 닫아두었다고 진술했다.'],
+          ['태윤', '회의 후 화이트보드 사진만 찍었다고 진술했다.']
+        ],
+        hints: [
+          '외부 업체가 안 것은 공식 회의록에 없는 “세 번째 질문”이었다.',
+          '화이트보드에는 지워진 작은 메모 흔적이 있었고, 사진은 회의 직후인 15:43에 찍혔다.',
+          '회의록에 없는 내용을 가장 안전하게 가져갈 수 있는 방법은 회의 후 남은 시각자료를 촬영하는 것이다.'
+        ],
+        answer: ['태윤', '화이트보드 사진', '태윤이 사진으로 유출', '태윤'],
+        explain: '공식 회의록에는 질문이 두 개뿐이므로, 외부 업체가 세 번째 질문을 알게 된 경로는 회의록이 아닙니다. 화이트보드의 지워진 메모 흔적과 15:43 촬영시각이 중요합니다. 태윤은 “화이트보드 사진만 찍었다”고 했지만, 바로 그 사진에 회의록에 없는 세 번째 질문의 흔적이 남아 있었을 가능성이 큽니다. “사진만 찍었다”는 진술이 오히려 유출 경로를 설명합니다.'
+      },
+      {
+        title: '사라진 4분의 로그',
+        type: '시간표 추리',
+        difficulty: '최상급',
+        story: `생산동 출입통제 로그에서 21:12부터 21:16까지 4분간 기록이 비어 있었다. 그 사이 안전보관함의 예비키가 사라졌다.
+
+출입문은 카드 태그 시 서버에 기록되지만, 네트워크가 끊기면 문은 열리지 않고 로컬 경고음만 울린다. 단, 안쪽에서 비상열림 버튼을 누르면 서버 기록 없이 문이 열린다.
+
+당시 상황은 다음과 같다.
+- 21:10 보안실에서 네트워크 점검 시작
+- 21:12 로그 공백 시작
+- 21:14 생산동 내부 비상벨 1회 울림
+- 21:16 로그 복구
+- 21:17 지후 카드 태그 기록
+
+지후는 “21:17에 처음 들어갔다”고 했고, 수아는 “나는 21:14 비상벨 소리를 듣고 밖에서 확인만 했다”고 했다. 민기는 “점검 때문에 문이 안 열려 돌아갔다”고 했다.`,
+        suspects: [
+          ['지후', '21:17에 처음 들어갔다고 진술했다.'],
+          ['수아', '21:14 비상벨 소리를 밖에서 들었다고 진술했다.'],
+          ['민기', '카드가 먹히지 않아 돌아갔다고 진술했다.'],
+          ['보안실', '21:10부터 네트워크 점검을 진행했다.']
+        ],
+        hints: [
+          '네트워크가 끊기면 밖에서 카드로는 문이 열리지 않는다.',
+          '21:14의 비상벨은 안쪽 비상열림 버튼이 눌렸다는 의미다.',
+          '안쪽 버튼을 누르려면 이미 생산동 안에 있어야 한다. “밖에서 들었다”는 말은 위치를 흐리는 진술일 수 있다.'
+        ],
+        answer: ['수아', '수아가 안에 있었다', '수아', '비상열림 버튼'],
+        explain: '21:12~21:16에는 외부 카드 출입이 불가능합니다. 그런데 21:14에 내부 비상벨이 울렸다는 것은 누군가 안쪽에서 비상열림 버튼을 눌렀다는 뜻입니다. 수아는 “밖에서 확인만 했다”고 했지만, 비상열림은 내부에서만 가능하므로 수아가 실제로는 생산동 안에 있었을 가능성이 가장 큽니다.'
+      },
+      {
+        title: '냄새가 남지 않은 용제',
+        type: '전문 단서 조합',
+        difficulty: '극상',
+        story: `소량 보관 중이던 세척용 용제가 사라졌다. 용제는 특유의 냄새가 강해, 흘리거나 옷에 묻으면 한동안 냄새가 남는다. 그런데 의심자 네 명 중 누구에게서도 냄새가 나지 않았다.
+
+보관함 주변에는 다음 단서가 있었다.
+1) 보관함 손잡이에 흰색 분말이 묻어 있었다.
+2) 근처 폐기함에는 뒤집힌 니트릴 장갑 한 짝이 있었다.
+3) 바닥에는 용제 얼룩이 없었다.
+4) 보관함 옆 흡착포 박스가 열려 있었다.
+
+진술은 다음과 같다.
+- 다은: “나는 분말 원료를 계량해서 손에 가루가 묻었다.”
+- 우진: “나는 장갑을 썼지만 용제는 만지지 않았다.”
+- 혜림: “흡착포를 꺼낸 적 없다.”
+- 건호: “냄새가 안 나는데 내가 어떻게 가져갔겠냐.”
+
+용제통은 작은 금속캔이며, 캔 표면에 묻은 액체는 흡착포로 닦으면 냄새가 크게 줄어든다.`,
+        suspects: [
+          ['다은', '분말 원료 계량으로 손에 흰색 가루가 묻었다고 진술했다.'],
+          ['우진', '장갑은 썼지만 용제는 만지지 않았다고 진술했다.'],
+          ['혜림', '흡착포를 꺼낸 적 없다고 진술했다.'],
+          ['건호', '냄새가 나지 않는다는 점을 자신의 결백 근거로 말했다.']
+        ],
+        hints: [
+          '냄새가 나지 않는 것은 결백의 증거가 아니라, 냄새를 제거했을 가능성도 의미한다.',
+          '뒤집힌 니트릴 장갑은 액체가 묻은 장갑을 벗을 때 흔히 생기는 형태다.',
+          '용제 냄새를 줄이는 데 필요한 흡착포가 열려 있었고, 장갑 사용을 인정한 사람은 우진이다.'
+        ],
+        answer: ['우진', '우진이 장갑과 흡착포 사용', '우진'],
+        explain: '이 사건은 “냄새가 나지 않는다 = 결백”이라는 함정을 깨야 합니다. 용제 캔을 장갑으로 만지고 흡착포로 닦았다면 옷이나 손에 냄새가 거의 남지 않을 수 있습니다. 뒤집힌 니트릴 장갑은 액체가 묻은 장갑을 벗은 흔적과 맞고, 우진은 장갑 사용을 인정했습니다. 흡착포 박스가 열려 있었다는 단서까지 합치면 우진이 가장 논리적으로 연결됩니다.'
+      }
+    ];
+
+    let currentIndex = 0;
+    let usedHints = 0;
+    let currentScore = 100;
+    let totalScore = 0;
+    let solved = new Set();
+
+    const penalty = [10, 20, 30];
+
+    function init() {
+      document.getElementById('totalCases').textContent = cases.length;
+      renderButtons();
+      renderCase(0);
+      updateScore();
+    }
+
+    function renderButtons() {
+      const wrap = document.getElementById('caseButtons');
+      wrap.innerHTML = '';
+      cases.forEach((c, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'case-btn' + (i === currentIndex ? ' active' : '') + (solved.has(i) ? ' done' : '');
+        btn.innerHTML = `<strong>${i + 1}. ${c.title}</strong><span>${c.type} · ${c.difficulty}${solved.has(i) ? ' · 해결완료' : ''}</span>`;
+        btn.onclick = () => renderCase(i);
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderCase(index) {
+      currentIndex = index;
+      usedHints = 0;
+      currentScore = solved.has(index) ? 0 : 100;
+      document.getElementById('finalScreen').style.display = 'none';
+      document.getElementById('caseContent').style.display = 'block';
+      document.getElementById('stamp').textContent = solved.has(index) ? 'SOLVED' : 'OPEN';
+      const c = cases[index];
+
+      document.getElementById('caseContent').innerHTML = `
+        <div class="case-meta">
+          <span class="tag">CASE ${String(index + 1).padStart(2, '0')}</span>
+          <span class="tag">${c.type}</span>
+          <span class="tag">난이도 ${c.difficulty}</span>
+        </div>
+        <h2 class="case-title">${c.title}</h2>
+        <div class="story">${c.story}</div>
+        <div class="suspects">
+          ${c.suspects.map(s => `<div class="suspect"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}
+        </div>
+        <div class="hint-zone">
+          <div class="hint-title">
+            <span>힌트 보관함</span>
+            <span id="hintCount">0/3 사용</span>
+          </div>
+          <div class="hint-list">
+            ${c.hints.map((h, i) => `<div class="hint" id="hint${i}"><b>힌트 ${i + 1}</b> · ${h}</div>`).join('')}
+          </div>
+          <div class="actions">
+            <button class="ghost" id="hintBtn" onclick="useHint()" ${solved.has(index) ? 'disabled' : ''}>힌트 사용하기</button>
+          </div>
+        </div>
+        <div class="answer-box">
+          <input id="answerInput" placeholder="정답 입력 예: A 또는 이름" ${solved.has(index) ? 'disabled' : ''} onkeydown="if(event.key==='Enter') checkAnswer()" />
+          <button class="primary" onclick="checkAnswer()" ${solved.has(index) ? 'disabled' : ''}>정답 제출</button>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="showAnswer()">정답/해설 보기</button>
+          <button class="ghost" onclick="nextCase()">다음 사건</button>
+        </div>
+        <div class="result" id="resultBox"></div>
+      `;
+      renderButtons();
+      updateScore();
+    }
+
+    function useHint() {
+      if (usedHints >= 3 || solved.has(currentIndex)) return;
+      document.getElementById(`hint${usedHints}`).style.display = 'block';
+      currentScore -= penalty[usedHints];
+      usedHints += 1;
+      document.getElementById('hintCount').textContent = `${usedHints}/3 사용`;
+      if (usedHints >= 3) document.getElementById('hintBtn').disabled = true;
+      updateScore();
+    }
+
+    function normalize(text) {
+      return String(text).trim().toLowerCase().replace(/\s/g, '');
+    }
+
+    function checkAnswer() {
+      if (solved.has(currentIndex)) return;
+      const input = normalize(document.getElementById('answerInput').value);
+      const c = cases[currentIndex];
+      const isCorrect = c.answer.some(a => normalize(a) === input);
+      const box = document.getElementById('resultBox');
+      box.style.display = 'block';
+
+      if (!input) {
+        box.className = 'result wrong';
+        box.innerHTML = '<b>정답을 입력해 주세요.</b>';
+        return;
+      }
+
+      if (isCorrect) {
+        solved.add(currentIndex);
+        totalScore += Math.max(currentScore, 0);
+        box.className = 'result correct';
+        box.innerHTML = `<b>정답입니다.</b><br>획득 점수: <b>${Math.max(currentScore, 0)}점</b><br><br>${c.explain}`;
+        document.getElementById('stamp').textContent = 'SOLVED';
+        disableSolvedControls();
+        updateScore();
+        renderButtons();
+        if (solved.size === cases.length) setTimeout(showFinal, 700);
+      } else {
+        box.className = 'result wrong';
+        box.innerHTML = '<b>아직 아닙니다.</b><br>단서를 다시 확인하거나 힌트를 사용해 보세요.';
+      }
+    }
+
+    function disableSolvedControls() {
+      const input = document.getElementById('answerInput');
+      if (input) input.disabled = true;
+      const hintBtn = document.getElementById('hintBtn');
+      if (hintBtn) hintBtn.disabled = true;
+    }
+
+    function showAnswer() {
+      const c = cases[currentIndex];
+      const box = document.getElementById('resultBox');
+      box.style.display = 'block';
+      box.className = 'result';
+      box.innerHTML = `<b>정답: ${c.answer[0]}</b><br><br>${c.explain}`;
+    }
+
+    function nextCase() {
+      const next = (currentIndex + 1) % cases.length;
+      renderCase(next);
+    }
+
+    function updateScore() {
+      document.getElementById('currentScore').textContent = Math.max(currentScore, 0);
+      document.getElementById('totalScore').textContent = totalScore;
+      document.getElementById('solvedCount').textContent = solved.size;
+    }
+
+    function showFinal() {
+      document.getElementById('caseContent').style.display = 'none';
+      document.getElementById('finalScreen').style.display = 'block';
+      document.getElementById('stamp').textContent = 'CLOSED';
+      document.getElementById('finalScore').textContent = `${totalScore}점`;
+
+      let comment = '훌륭한 관찰력입니다.';
+      if (totalScore >= 430) comment = '완벽에 가까운 명탐정입니다. 힌트 의존도가 매우 낮았습니다.';
+      else if (totalScore >= 330) comment = '좋은 수사 감각입니다. 핵심 단서를 잘 잡았습니다.';
+      else if (totalScore >= 230) comment = '사건은 해결했지만, 단서 해석 훈련이 조금 더 필요합니다.';
+      else comment = '힌트를 많이 사용했습니다. 다음 라운드에서는 첫 단서부터 의심해 보세요.';
+      document.getElementById('finalComment').textContent = comment;
+    }
+
+    function resetGame() {
+      currentIndex = 0;
+      usedHints = 0;
+      currentScore = 100;
+      totalScore = 0;
+      solved = new Set();
+      renderButtons();
+      renderCase(0);
+      updateScore();
+    }
+
+    init();
+  </script>
+</body>
+</html>
